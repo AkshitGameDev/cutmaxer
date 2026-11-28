@@ -1,4 +1,5 @@
 
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -8,7 +9,8 @@ public enum GameState
     MainMenu,
     Playing,
     Paused,
-    GameOver
+    GameOver,
+    GameWon
 }
 
 public class GameManager : MonoBehaviour
@@ -16,8 +18,8 @@ public class GameManager : MonoBehaviour
     [Header("Game State")]
     [SerializeField] private GameState currentState;
 
+    public String guy = "Hello";
     public static GameManager instance;
-
     [Header("Components")]
     [SerializeField] private Animator animator;
     [SerializeField] private AudioManager audioManager;
@@ -65,53 +67,22 @@ public class GameManager : MonoBehaviour
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    void DebugUI()
-{
-    var eventSystem = UnityEngine.EventSystems.EventSystem.current;
-
-    if (eventSystem == null)
+    public void PauseGame()
     {
-        Debug.LogError("No active EventSystem!");
-        return;
+        ChangeState(GameState.Paused);
+        Time.timeScale = 0f;
+        
     }
 
-    Debug.Log("EventSystem: " + eventSystem.gameObject.name);
-    Debug.Log("Input Module: " + eventSystem.currentInputModule);
-    Debug.Log("Cursor State: " + Cursor.lockState);
-
-    var mouse = UnityEngine.InputSystem.Mouse.current;
-
-    if (mouse == null)
+    public void ResumeGame()
     {
-        Debug.LogError("Mouse not detected!");
-        return;
+        ChangeState(GameState.Playing);
+        Time.timeScale = 1f;
+        Debug.Log("Game Resumed");
     }
 
-    var pointer = new UnityEngine.EventSystems.PointerEventData(eventSystem);
-    pointer.position = mouse.position.ReadValue();
+    
 
-    var results = new System.Collections.Generic.List<
-        UnityEngine.EventSystems.RaycastResult>();
-
-    eventSystem.RaycastAll(pointer, results);
-
-    Debug.Log("Objects detected: " + results.Count);
-
-    foreach (var result in results)
-    {
-        Debug.Log("Hit: " + result.gameObject.name);
-    }
-}
-
-
-void Update()
-{
-    if (UnityEngine.InputSystem.Mouse.current != null &&
-        UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
-    {
-        DebugUI();
-    }
-}
     void Start()
     {
         // DataManager.Awake() has already loaded the JSON
@@ -305,6 +276,10 @@ void Update()
             case GameState.GameOver:
                 Debug.Log("Game Over");
                 break;
+            case GameState.GameWon:
+                Debug.Log("Game Won");
+                break;
+            
         }
     }
 
