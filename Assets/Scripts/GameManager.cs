@@ -1,4 +1,5 @@
 
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -8,7 +9,8 @@ public enum GameState
     MainMenu,
     Playing,
     Paused,
-    GameOver
+    GameOver,
+    GameWon
 }
 
 public class GameManager : MonoBehaviour
@@ -16,8 +18,8 @@ public class GameManager : MonoBehaviour
     [Header("Game State")]
     [SerializeField] private GameState currentState;
 
+    public String guy = "Hello";
     public static GameManager instance;
-
     [Header("Components")]
     [SerializeField] private Animator animator;
     [SerializeField] private AudioManager audioManager;
@@ -64,6 +66,22 @@ public class GameManager : MonoBehaviour
 
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
+
+    public void PauseGame()
+    {
+        ChangeState(GameState.Paused);
+        Time.timeScale = 0f;
+        
+    }
+
+    public void ResumeGame()
+    {
+        ChangeState(GameState.Playing);
+        Time.timeScale = 1f;
+        Debug.Log("Game Resumed");
+    }
+
+    
 
     void Start()
     {
@@ -258,6 +276,10 @@ public class GameManager : MonoBehaviour
             case GameState.GameOver:
                 Debug.Log("Game Over");
                 break;
+            case GameState.GameWon:
+                Debug.Log("Game Won");
+                break;
+            
         }
     }
 
