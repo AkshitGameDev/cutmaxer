@@ -350,6 +350,10 @@ PrefabInstance:
       propertyPath: currentState
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 7017658957144703461, guid: 2bbb7e4fc66854c4cab9f7dd9f84ad47, type: 3}
+      propertyPath: segmentPrefab
+      value: 
+      objectReference: {fileID: 6448297110118202033, guid: 009c2f6005361d44296f980c5a3de901, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

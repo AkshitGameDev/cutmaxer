@@ -5,115 +5,163 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody))]
 public class KnifeScript : MonoBehaviour
 {
+    [Header("References")]
+    [SerializeField] private Transform knifeChild;
+
     [Header("Launch Settings")]
     [SerializeField] private float horizontalSpeed = 1.5f;
     [SerializeField] private float verticalSpeed = 3f;
 
     [Header("Gravity Settings")]
-    [SerializeField] private float gravityMultiplier = 1.5f;
+    [SerializeField, Min(0f)] private float gravityMultiplier = 1.5f;
 
     [Header("Rotation Settings")]
-    [SerializeField] private float rotationSpeed = 720f;
+    [SerializeField, Min(0f)] private float rotationSpeed = 720f;
 
-    private Transform knifeChild;
+    private const float FLIP_ANGLE = 360f;
+
     private Rigidbody rb;
 
-    private bool isRotating = false;
-    private bool launchRequested = false;
+    private bool launchRequested;
+    private float remainingRotation;
 
-    private float rotatedAngle = 0f;
+    private bool CanPlay =>
+        GameManager.instance != null &&
+        GameManager.instance.IsPlaying;
 
-    void Awake()
+    // ==============================
+    // Initialization
+    // ==============================
+
+    private void Awake()
     {
         rb = GetComponent<Rigidbody>();
 
-        if (transform.childCount > 0)
+        if (knifeChild == null && transform.childCount > 0)
         {
             knifeChild = transform.GetChild(0);
         }
-        else
+
+        if (knifeChild == null)
         {
-            Debug.LogError("No knife child found!");
+            Debug.LogError("Knife transform is missing!", this);
+            enabled = false;
+            return;
         }
 
-        // Rigidbody settings
+        ConfigureRigidbody();
+    }
+
+    private void ConfigureRigidbody()
+    {
         rb.isKinematic = false;
         rb.useGravity = true;
 
-        rb.interpolation = RigidbodyInterpolation.Interpolate;
+        rb.interpolation =
+            RigidbodyInterpolation.Interpolate;
 
         rb.collisionDetectionMode =
             CollisionDetectionMode.Continuous;
 
-        rb.constraints = RigidbodyConstraints.FreezeRotation;
+        rb.constraints =
+            RigidbodyConstraints.FreezeRotation;
     }
 
-    void Update()
+    // ==============================
+    // Unity Updates
+    // ==============================
+
+    private void Update()
     {
-        if (knifeChild == null)
+        if (!CanPlay)
+        {
+            launchRequested = false;
+            return;
+        }
+
+        HandleInput();
+        UpdateRotation();
+    }
+
+    private void FixedUpdate()
+    {
+        if (!CanPlay)
             return;
 
-        // Launch on Space
-        if (Keyboard.current != null &&
-            Keyboard.current.spaceKey.wasPressedThisFrame)
+        if (HasReachedFinish())
         {
-            launchRequested = true;
+            CompleteLevel();
+            return;
         }
 
-        // Rotate only during a flip
-        if (isRotating)
-        {
-            UpdateRotation();
-        }
-    }
-
-    void FixedUpdate()
-    {
-        // Handle launch
         if (launchRequested)
         {
             launchRequested = false;
             Launch();
         }
 
-        // Apply extra gravity
-        if (!rb.isKinematic)
+        ApplyGravity();
+    }
+
+    // ==============================
+    // Input
+    // ==============================
+
+    private void HandleInput()
+    {
+        if (Keyboard.current != null &&
+            Keyboard.current.spaceKey.wasPressedThisFrame)
         {
-            rb.AddForce(
-                Physics.gravity * (gravityMultiplier - 1f),
-                ForceMode.Acceleration
-            );
+            RequestLaunch();
         }
     }
 
-    void Launch()
+    public void RequestLaunch()
     {
-        // Reset velocity to prevent accumulating speed
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
+        if (CanPlay)
+            launchRequested = true;
+    }
 
-        // Launch forward and upward
+    // ==============================
+    // Movement
+    // ==============================
+
+    private void Launch()
+    {
         rb.linearVelocity = new Vector3(
             horizontalSpeed,
             verticalSpeed,
             0f
         );
 
-        // Start rotation from current orientation
-        isRotating = true;
-        rotatedAngle = 0f;
+        remainingRotation = FLIP_ANGLE;
     }
 
-    void UpdateRotation()
+    private void ApplyGravity()
     {
-        float remainingAngle = 360f - rotatedAngle;
+        if (rb.isKinematic || gravityMultiplier == 1f)
+            return;
+
+        rb.AddForce(
+            Physics.gravity * (gravityMultiplier - 1f),
+            ForceMode.Acceleration
+        );
+    }
+
+    // ==============================
+    // Rotation
+    // ==============================
+
+    private void UpdateRotation()
+    {
+        if (remainingRotation <= 0f)
+            return;
 
         float rotationStep = Mathf.Min(
             rotationSpeed * Time.deltaTime,
-            remainingAngle
+            remainingRotation
         );
 
-        // Rotate knife around local Z axis
         knifeChild.Rotate(
             0f,
             0f,
@@ -121,12 +169,27 @@ public class KnifeScript : MonoBehaviour
             Space.Self
         );
 
-        rotatedAngle += rotationStep;
+        remainingRotation -= rotationStep;
+    }
 
-        // Stop after one complete rotation
-        if (rotatedAngle >= 360f)
-        {
-            isRotating = false;
-        }
+    // ==============================
+    // Level Completion
+    // ==============================
+
+    private bool HasReachedFinish()
+    {
+        return rb.position.x >=
+            GameManager.instance.FinishX;
+    }
+
+    private void CompleteLevel()
+    {
+        launchRequested = false;
+        remainingRotation = 0f;
+
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+
+        GameManager.instance.GameWon();
     }
 }

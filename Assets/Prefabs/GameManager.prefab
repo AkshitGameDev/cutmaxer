@@ -1212,7 +1212,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4505375768679136150
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1772,7 +1772,7 @@ GameObject:
   - component: {fileID: 6493187945251105418}
   - component: {fileID: 5521106444918238104}
   m_Layer: 5
-  m_Name: Button
+  m_Name: PauseButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2428,7 +2428,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   currentState: 0
-  guy: Hello
   animator: {fileID: 5408537216358835476}
   audioManager: {fileID: 2497808894658444420}
   levelSpawnner: {fileID: 7017658957144703461}
@@ -2437,9 +2436,9 @@ MonoBehaviour:
   - {fileID: 4348727682845240434}
   - {fileID: 2782798656451502905}
   - {fileID: 282998155288760363}
-  - {fileID: 1663103037217921377}
   - {fileID: 4174430826840578029}
   - {fileID: 7364554317922389329}
+  - {fileID: 1663103037217921377}
   currentLevel: 3
 --- !u!114 &2497808894658444420
 MonoBehaviour:
@@ -2495,7 +2494,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelSpawnner
   obstacles:
   - {fileID: 2622010155636093167, guid: c7c4764734978464f909a6eeea4ce77b, type: 3}
-  segmentPrefab: {fileID: 155987877008843755, guid: 009c2f6005361d44296f980c5a3de901, type: 3}
+  segmentPrefab: {fileID: 6448297110118202033, guid: 009c2f6005361d44296f980c5a3de901, type: 3}
+  player: {fileID: 0}
+  initialSpawnPoint: {x: 80, y: 9, z: 2.5}
+  baseSpacing: 10
+  obstacleSpacing: 3.5
+  finishOffset: 10
 --- !u!1 &7364554317922389329
 GameObject:
   m_ObjectHideFlags: 0
