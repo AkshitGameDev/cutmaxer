@@ -52,6 +52,10 @@ public class EntityScript : MonoBehaviour
                 {
                     DestroyEntity();
                 }
+                else if (entityType == EntityType.Enemy)
+                {
+                    StartGameOverSequence();
+                }
                 break;
             case "Enemy":
                 break;
@@ -77,31 +81,37 @@ public class EntityScript : MonoBehaviour
     }
 
    void DestroyEntity()
-{
-    if (isVanishing) return;
+    {
+        if (isVanishing) return;
 
-    isVanishing = true;
+        isVanishing = true;
 
-    // Disable parent trigger collider
-    entityCollider.enabled = false;
+        // Disable parent trigger collider
+        entityCollider.enabled = false;
 
-    // Activate physics on both halves
-    cubeL.isKinematic = false;
-    cubeR.isKinematic = false;
+        // Activate physics on both halves
+        cubeL.isKinematic = false;
+        cubeR.isKinematic = false;
 
-    cubeL.useGravity = true;
-    cubeR.useGravity = true;
+        cubeL.useGravity = true;
+        cubeR.useGravity = true;
 
-    cubeL.freezeRotation = false;
-    cubeR.freezeRotation = false;
+        cubeL.freezeRotation = false;
+        cubeR.freezeRotation = false;
 
-    // Push halves in opposite directions
-    cubeL.AddForce(Vector3.left * splitForce, ForceMode.Impulse);
-    cubeR.AddForce(Vector3.right * splitForce, ForceMode.Impulse);
+        // Push halves in opposite directions
+        cubeL.AddForce(Vector3.left * splitForce, ForceMode.Impulse);
+        cubeR.AddForce(Vector3.right * splitForce, ForceMode.Impulse);
 
-    // Start fading both halves
-    StartCoroutine(FadeCoroutine());
-}
+        // Start fading both halves
+        StartCoroutine(FadeCoroutine());
+    }
+
+    void StartGameOverSequence()
+    {
+        // Implement game over logic here
+        Debug.Log("Game Over!");
+    }
 
     IEnumerator FadeCoroutine()
     {

@@ -6,6 +6,7 @@ public class LevelSpawnner : MonoBehaviour
     [Header("References")]
     [SerializeField] private GameObject[] obstacles;
     [SerializeField] private SegmentSpawnner segmentPrefab;
+    [SerializeField] private GameObject bombPrefab;
 
     [Header("Spawn Settings")]
     [SerializeField] private Vector3 initialSpawnPoint =
@@ -13,7 +14,11 @@ public class LevelSpawnner : MonoBehaviour
 
     [SerializeField, Min(0f)] private float baseSpacing = 10f;
     [SerializeField, Min(0f)] private float obstacleSpacing = 3.5f;
-    [SerializeField, Min(0f)] private float finishOffset = 10f;
+    [SerializeField, Min(0f)] private float finishOffset = 50f;
+
+    [Header("Bomb Settings")]
+    [SerializeField] private float bombSpawnY = 9f;
+    [SerializeField] private float bombSpawnZ = 2.5f;
 
     private Vector3 nextSpawnPoint;
 
@@ -35,6 +40,7 @@ public class LevelSpawnner : MonoBehaviour
         nextSpawnPoint = initialSpawnPoint;
 
         float lastSegmentX = initialSpawnPoint.x;
+        int lastSegmentIndex = directions.Length - 1;
 
         for (int i = 0; i < directions.Length; i++)
         {
@@ -45,6 +51,12 @@ public class LevelSpawnner : MonoBehaviour
                 obstacleIndices[i],
                 obstacleCounts[i]
             );
+
+            // Spawn bomb only between segments
+            if (i < lastSegmentIndex)
+            {
+                SpawnBomb(lastSegmentX, nextSpawnPoint.x);
+            }
         }
 
         RegisterFinishPosition(lastSegmentX);
@@ -85,6 +97,34 @@ public class LevelSpawnner : MonoBehaviour
 
         UpdateSpawnPosition(obstacleCount);
     }
+
+    // ==============================
+    // Bomb Spawning
+    // ==============================
+
+    private void SpawnBomb(float currentX, float nextX)
+    {
+        if (bombPrefab == null)
+            return;
+
+        float bombX = (currentX + nextX) * 0.5f;
+
+        Vector3 bombPosition = new Vector3(
+            bombX,
+            bombSpawnY,
+            bombSpawnZ
+        );
+
+        Instantiate(
+            bombPrefab,
+            bombPosition,
+            Quaternion.identity
+        );
+    }
+
+    // ==============================
+    // Spawn Position
+    // ==============================
 
     private void UpdateSpawnPosition(int obstacleCount)
     {
@@ -135,6 +175,11 @@ public class LevelSpawnner : MonoBehaviour
         {
             Debug.LogError("Missing spawn references!", this);
             return false;
+        }
+
+        if (bombPrefab == null)
+        {
+            Debug.LogWarning("Bomb prefab not assigned!", this);
         }
 
         if (directions == null ||
