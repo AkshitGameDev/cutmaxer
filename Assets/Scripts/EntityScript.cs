@@ -13,9 +13,8 @@ public enum EntityType
 public class EntityScript : MonoBehaviour
 {
     [Header("Entity Settings")]
-    [SerializeField] private EntityType entityType = EntityType.Obstacle;
+    [SerializeField] private EntityType entityType;
     [SerializeField] private float vanishingTime = 1.5f;
-
     [Header("Slicing Settings")]
     [SerializeField] private Rigidbody cubeL;
     [SerializeField] private Rigidbody cubeR;
@@ -52,7 +51,7 @@ public class EntityScript : MonoBehaviour
                 {
                     DestroyEntity();
                 }
-                else if (entityType == EntityType.Enemy)
+                if (entityType == EntityType.Enemy)
                 {
                     StartGameOverSequence();
                 }

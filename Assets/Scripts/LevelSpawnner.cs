@@ -18,7 +18,7 @@ public class LevelSpawnner : MonoBehaviour
 
     [Header("Bomb Settings")]
     [SerializeField] private float bombSpawnY = 9f;
-    [SerializeField] private float bombSpawnZ = 2.5f;
+    [SerializeField] private float bombSpawnZ = -2.5f;
 
     private Vector3 nextSpawnPoint;
 

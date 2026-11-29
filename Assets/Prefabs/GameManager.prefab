@@ -1903,7 +1903,7 @@ GameObject:
   - component: {fileID: 6240985772711793488}
   - component: {fileID: 329053643801433096}
   m_Layer: 5
-  m_Name: GameOver
+  m_Name: GameWonText
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2042,7 +2042,7 @@ GameObject:
   - component: {fileID: 5962650765479994128}
   - component: {fileID: 4592910925795886008}
   m_Layer: 5
-  m_Name: GameOver
+  m_Name: GameOverText
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2503,7 +2503,7 @@ MonoBehaviour:
   obstacleSpacing: 3.5
   finishOffset: 50
   bombSpawnY: 9
-  bombSpawnZ: 2.5
+  bombSpawnZ: 0
 --- !u!1 &7364554317922389329
 GameObject:
   m_ObjectHideFlags: 0
