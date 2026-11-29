@@ -1,5 +1,4 @@
 
-using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -13,13 +12,17 @@ public enum GameState
     GameWon
 }
 
+[RequireComponent(typeof(DataManager))]
 public class GameManager : MonoBehaviour
 {
+    public static GameManager instance { get; private set; }
+
+    private const int MAIN_MENU_SCENE = 1;
+    private const int GAMEPLAY_SCENE = 2;
+
     [Header("Game State")]
     [SerializeField] private GameState currentState;
 
-    public String guy = "Hello";
-    public static GameManager instance;
     [Header("Components")]
     [SerializeField] private Animator animator;
     [SerializeField] private AudioManager audioManager;
@@ -29,14 +32,26 @@ public class GameManager : MonoBehaviour
     [SerializeField] private GameObject[] splashScreen;
 
     [Header("Level Settings")]
-    [SerializeField] private int currentLevel = 3;
+    [SerializeField, Min(1)] private int currentLevel = 3;
 
     private DataManager dataManager;
-    private LevelData[] levelData;
 
-    void Awake()
+    private bool isInitialized;
+    private bool isLoadingScene;
+
+    public GameState CurrentState => currentState;
+    public int CurrentLevel => currentLevel;
+    public bool IsPlaying => currentState == GameState.Playing;
+
+    public float FinishX { get; private set; } =
+        float.PositiveInfinity;
+
+    // ==============================
+    // Initialization
+    // ==============================
+
+    private void Awake()
     {
-        // Prevent duplicate GameManagers
         if (instance != null && instance != this)
         {
             Destroy(gameObject);
@@ -51,309 +66,359 @@ public class GameManager : MonoBehaviour
 
         dataManager = GetComponent<DataManager>();
 
-        if (dataManager == null)
-        {
-            Debug.LogError(
-                "DataManager component is missing!",
-                this
-            );
-        }
-
         if (animator == null)
-        {
             animator = GetComponent<Animator>();
-        }
 
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    public void PauseGame()
+    private void Start()
     {
-        ChangeState(GameState.Paused);
-        Time.timeScale = 0f;
-        
-    }
+        isInitialized = true;
 
-    public void ResumeGame()
-    {
-        ChangeState(GameState.Playing);
-        Time.timeScale = 1f;
-        Debug.Log("Game Resumed");
-    }
-
-    
-
-    void Start()
-    {
-        // DataManager.Awake() has already loaded the JSON
-        if (dataManager != null)
-        {
-            GetData(dataManager.levelData);
-        }
-
-        // If gameplay scene was launched directly
-        if (SceneManager.GetActiveScene().buildIndex == 2)
-        {
-            currentState = GameState.Playing;
-            InitializeGameplay();
-        }
-        else
-        {
-            StateController();
-        }
-    }
-
-    void OnDestroy()
-    {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-
-        if (instance == this)
-        {
-            instance = null;
-        }
-    }
-
-    public void GetData(LevelData[] data)
-    {
-        if (data == null || data.Length == 0)
-        {
-            Debug.LogError("Invalid level data received!");
-            return;
-        }
-
-        levelData = data;
-
-        Debug.Log(
-            $"Received {data.Length} levels from DataManager.",
-            this
+        HandleSceneLoaded(
+            SceneManager.GetActiveScene().buildIndex
         );
     }
+
+    private void OnDestroy()
+    {
+        if (instance != this)
+            return;
+
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+
+        instance = null;
+        Time.timeScale = 1f;
+    }
+
+    // ==============================
+    // Scene Management
+    // ==============================
 
     private void OnSceneLoaded(
         Scene scene,
         LoadSceneMode mode)
     {
-        if (scene.buildIndex == 2)
-        {
-            currentState = GameState.Playing;
+        if (!isInitialized || mode == LoadSceneMode.Additive)
+            return;
 
-            InitializeGameplay();
+        isLoadingScene = false;
+
+        HandleSceneLoaded(scene.buildIndex);
+    }
+
+    private void HandleSceneLoaded(int sceneIndex)
+    {
+        switch (sceneIndex)
+        {
+            case MAIN_MENU_SCENE:
+                ChangeState(GameState.MainMenu);
+                break;
+
+            case GAMEPLAY_SCENE:
+                InitializeGameplay();
+                break;
+
+            default:
+                ChangeState(GameState.SplashScreen);
+                break;
         }
     }
 
+    private void LoadScene(int sceneIndex)
+    {
+        if (isLoadingScene)
+            return;
+
+        isLoadingScene = true;
+
+        FinishX = float.PositiveInfinity;
+        Time.timeScale = 1f;
+
+        SceneManager.LoadScene(sceneIndex);
+    }
+
+    // ==============================
+    // State Management
+    // ==============================
+
+    private void ChangeState(GameState newState)
+    {
+        currentState = newState;
+
+        Time.timeScale = newState switch
+        {
+            GameState.Paused => 0f,
+            GameState.GameOver => 0f,
+            GameState.GameWon => 0f,
+            _ => 1f
+        };
+
+        JuggleScreens(newState);
+
+        if (newState == GameState.SplashScreen &&
+            animator != null)
+        {
+            animator.SetBool("playSplash", true);
+        }
+    }
+
+    // ==============================
+    // UI Button Events
+    // ==============================
+
+    public void PlayButtonPressed()
+    {
+        StartGame();
+    }
+
+    public void StartGame()
+    {
+        if (SceneManager.GetActiveScene().buildIndex
+            != GAMEPLAY_SCENE)
+        {
+            LoadScene(GAMEPLAY_SCENE);
+        }
+        else if (currentState == GameState.Paused)
+        {
+            ResumeGame();
+        }
+    }
+
+    public void PauseGame()
+    {
+        if (currentState == GameState.Playing)
+            ChangeState(GameState.Paused);
+    }
+
+    public void ResumeGame()
+    {
+        if (currentState == GameState.Paused)
+            ChangeState(GameState.Playing);
+    }
+
+    public void RestartGame()
+    {
+        LoadScene(GAMEPLAY_SCENE);
+    }
+
+    public void MainMenu()
+    {
+        if (SceneManager.GetActiveScene().buildIndex
+            != MAIN_MENU_SCENE)
+        {
+            LoadScene(MAIN_MENU_SCENE);
+        }
+        else
+        {
+            ChangeState(GameState.MainMenu);
+        }
+    }
+
+    public void Settings()
+    {
+        Debug.Log("Settings Menu");
+    }
+
+    public void QuitGame()
+    {
+        Application.Quit();
+    }
+
+    // ==============================
+    // Splash Screen
+    // ==============================
+
+    public void FinishSplashScreen()
+    {
+        if (currentState != GameState.SplashScreen)
+            return;
+
+        if (animator != null)
+            animator.SetBool("playSplash", false);
+
+        LoadScene(MAIN_MENU_SCENE);
+    }
+
+    // ==============================
+    // Level Completion
+    // ==============================
+
+    public void SetFinishPosition(float positionX)
+    {
+        FinishX = positionX;
+    }
+
+    public void GameOver()
+    {
+        if (currentState == GameState.Playing)
+            ChangeState(GameState.GameOver);
+    }
+
+    public void GameWon()
+    {
+        if (currentState == GameState.Playing)
+            ChangeState(GameState.GameWon);
+    }
+
+    public void NextLevel()
+    {
+        if (currentState != GameState.GameWon ||
+            isLoadingScene)
+            return;
+
+        LevelData[] levels = dataManager.levelData;
+
+        if (levels == null || currentLevel >= levels.Length)
+        {
+            Debug.Log("All levels completed!");
+            return;
+        }
+
+        currentLevel++;
+
+        RestartGame();
+    }
+
+    // ==============================
+    // UI Management
+    // ==============================
+
+    private void JuggleScreens(GameState state)
+    {
+        if (splashScreen == null)
+            return;
+
+        int activeIndex = (int)state;
+
+        for (int i = 0; i < splashScreen.Length; i++)
+        {
+            GameObject screen = splashScreen[i];
+
+            if (screen == null)
+                continue;
+
+            bool shouldBeActive = i == activeIndex;
+
+            if (screen.activeSelf != shouldBeActive)
+                screen.SetActive(shouldBeActive);
+        }
+    }
+
+    // ==============================
+    // Level Initialization
+    // ==============================
+
     private void InitializeGameplay()
     {
-        Debug.Log("Initializing Gameplay...");
+        FinishX = float.PositiveInfinity;
 
-        // Find the spawner in the gameplay scene
         levelSpawnner =
             FindFirstObjectByType<LevelSpawnner>();
 
         if (levelSpawnner == null)
         {
-            Debug.LogError(
-                "LevelSpawnner not found in gameplay scene!"
-            );
+            Debug.LogError("LevelSpawnner not found!", this);
             return;
         }
 
-        // Get level data directly from DataManager
-        if (dataManager != null)
-        {
-            GetData(dataManager.levelData);
-        }
+        ChangeState(GameState.Playing);
 
         ProcessLevelData();
     }
 
     private void ProcessLevelData()
     {
-        if (levelData == null ||
+        LevelData[] levels = dataManager.levelData;
+
+        if (levels == null ||
             currentLevel < 1 ||
-            currentLevel > levelData.Length)
+            currentLevel > levels.Length)
         {
-            Debug.LogError(
-                $"Invalid level data! Current level: {currentLevel}"
-            );
+            Debug.LogError($"Invalid level: {currentLevel}", this);
             return;
         }
 
-        string[] segments =
-            levelData[currentLevel - 1].segments;
+        string[] segments = levels[currentLevel - 1].segments;
 
         if (segments == null || segments.Length == 0)
         {
-            Debug.LogError("Level contains no segments!");
+            Debug.LogError("Level contains no segments!", this);
             return;
         }
 
-        string[] direction =
-            new string[segments.Length];
+        int length = segments.Length;
 
-        int[] obstacleType =
-            new int[segments.Length];
+        string[] directions = new string[length];
+        int[] obstacleTypes = new int[length];
+        int[] counts = new int[length];
 
-        int[] count =
-            new int[segments.Length];
-
-        for (int i = 0; i < segments.Length; i++)
+        for (int i = 0; i < length; i++)
         {
-            string segment = segments[i];
-
-            if (string.IsNullOrEmpty(segment) ||
-                segment.Length != 5)
+            if (!TryParseSegment(
+                    segments[i],
+                    out directions[i],
+                    out obstacleTypes[i],
+                    out counts[i]))
             {
                 Debug.LogError(
-                    $"Invalid segment at index {i}: {segment}"
+                    $"Invalid segment: {segments[i]}",
+                    this
                 );
+
                 return;
             }
-
-            direction[i] = segment.Substring(0, 1);
-
-            if (!int.TryParse(
-                    segment.Substring(1, 2),
-                    out obstacleType[i]) ||
-                !int.TryParse(
-                    segment.Substring(3, 2),
-                    out count[i]))
-            {
-                Debug.LogError(
-                    $"Invalid numeric data in segment: {segment}"
-                );
-                return;
-            }
-
-            Debug.Log(
-                $"Segment {i + 1}: " +
-                $"Direction = {direction[i]}, " +
-                $"Obstacle Type = {obstacleType[i]}, " +
-                $"Count = {count[i]}"
-            );
         }
 
-        if (levelSpawnner != null)
-        {
-            levelSpawnner.DataProccessing(
-                direction,
-                obstacleType,
-                count
-            );
-
-            Debug.Log(
-                $"Level {currentLevel} processed successfully!"
-            );
-        }
-        else
-        {
-            Debug.LogError(
-                "LevelSpawnner reference is missing!"
-            );
-        }
-    }
-
-    private void StateController()
-    {
-        switch (currentState)
-        {
-            case GameState.SplashScreen:
-                SplashScreen();
-                break;
-
-            case GameState.MainMenu:
-                MainMenu();
-                break;
-
-            case GameState.Playing:
-                Debug.Log("Game is Playing");
-                StartGame();
-                break;
-
-            case GameState.Paused:
-                Debug.Log("Game Paused");
-                break;
-
-            case GameState.GameOver:
-                Debug.Log("Game Over");
-                break;
-            case GameState.GameWon:
-                Debug.Log("Game Won");
-                break;
-            
-        }
-    }
-
-    private void ChangeState(GameState newState)
-    {
-        currentState = newState;
-
-        Debug.Log(
-            $"Game state changed to: {currentState}"
+        levelSpawnner.DataProccessing(
+            directions,
+            obstacleTypes,
+            counts
         );
-
-        StateController();
-
-        JuggleScreens((int)currentState);
     }
 
-    private void JuggleScreens(int state)
+    private static bool TryParseSegment(
+        string segment,
+        out string direction,
+        out int obstacleType,
+        out int count)
     {
-        for (int i = 0; i < splashScreen.Length; i++)
+        direction = null;
+        obstacleType = 0;
+        count = 0;
+
+        if (string.IsNullOrEmpty(segment) ||
+            segment.Length != 5)
+            return false;
+
+        direction = segment[0] switch
         {
-            if (splashScreen[i] != null)
-            {
-                splashScreen[i].SetActive(i == state);
-            }
-        }
-    }
+            'H' => "H",
+            'V' => "V",
+            'N' => "N",
+            'A' => "A",
+            'B' => "B",
+            _ => null
+        };
 
-    private void SplashScreen()
-    {
-        Debug.Log("Splash Screen");
+        if (direction == null)
+            return false;
 
-        if (animator != null)
+        for (int i = 1; i < 5; i++)
         {
-            animator.SetBool("playSplash", true);
-        }
-
-        JuggleScreens((int)GameState.SplashScreen);
-    }
-
-    // Called by Animation Event
-    public void FinishSplashScreen()
-    {
-        Debug.Log("Splash Screen Finished");
-
-        if (animator != null)
-        {
-            animator.SetBool("playSplash", false);
+            if (segment[i] < '0' || segment[i] > '9')
+                return false;
         }
 
-        ChangeState(GameState.MainMenu);
+        obstacleType =
+            (segment[1] - '0') * 10 +
+            (segment[2] - '0');
 
-        SceneManager.LoadScene(1);
-    }
+        count =
+            (segment[3] - '0') * 10 +
+            (segment[4] - '0');
 
-    public void MainMenu()
-    {
-        Debug.Log("Main Menu");
-
-        JuggleScreens((int)GameState.MainMenu);
-    }
-
-    public void PlayButtonPressed()
-    {
-        ChangeState(GameState.Playing);
-    }
-
-    public void StartGame()
-    {
-        Debug.Log("Game Started");
-
-        // Gameplay initialization happens in OnSceneLoaded
-        if (SceneManager.GetActiveScene().buildIndex != 2)
-        {
-            SceneManager.LoadScene(2);
-        }
+        return true;
     }
 }
