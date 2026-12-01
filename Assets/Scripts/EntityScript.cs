@@ -51,10 +51,7 @@ public class EntityScript : MonoBehaviour
                 {
                     DestroyEntity();
                 }
-                if (entityType == EntityType.Enemy)
-                {
-                    StartGameOverSequence();
-                }
+                
                 break;
             case "Enemy":
                 break;
@@ -73,9 +70,12 @@ public class EntityScript : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player") &&
-            entityType == EntityType.Obstacle)
-        {
+            entityType == EntityType.Obstacle){
             DestroyEntity();
+        }
+        else if (other.CompareTag("Player") &&
+            entityType == EntityType.Enemy){
+            StartGameOverSequence();  
         }
     }
 
@@ -110,6 +110,7 @@ public class EntityScript : MonoBehaviour
     {
         // Implement game over logic here
         Debug.Log("Game Over!");
+        GameManager.instance.GameOver();
     }
 
     IEnumerator FadeCoroutine()
