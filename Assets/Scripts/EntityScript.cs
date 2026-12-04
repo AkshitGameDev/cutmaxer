@@ -101,7 +101,8 @@ public class EntityScript : MonoBehaviour
         // Push halves in opposite directions
         cubeL.AddForce(Vector3.left * splitForce, ForceMode.Impulse);
         cubeR.AddForce(Vector3.right * splitForce, ForceMode.Impulse);
-
+        
+        GameManager.instance.AddScore();
         // Start fading both halves
         StartCoroutine(FadeCoroutine());
     }

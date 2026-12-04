@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using TMPro;
 
 public enum GameState
 {
@@ -31,16 +32,22 @@ public class GameManager : MonoBehaviour
     [Header("UI Screens")]
     [SerializeField] private GameObject[] splashScreen;
 
+    [Header("Score Settings")]
+    [SerializeField] private TMP_Text score;
+
     [Header("Level Settings")]
     [SerializeField, Min(1)] private int currentLevel = 3;
 
     private DataManager dataManager;
+
+    private int currentScore;
 
     private bool isInitialized;
     private bool isLoadingScene;
 
     public GameState CurrentState => currentState;
     public int CurrentLevel => currentLevel;
+    public int CurrentScore => currentScore;
     public bool IsPlaying => currentState == GameState.Playing;
 
     public float FinishX { get; private set; } =
@@ -110,6 +117,8 @@ public class GameManager : MonoBehaviour
 
     private void HandleSceneLoaded(int sceneIndex)
     {
+        ResetScore();
+
         switch (sceneIndex)
         {
             case MAIN_MENU_SCENE:
@@ -162,6 +171,33 @@ public class GameManager : MonoBehaviour
         {
             animator.SetBool("playSplash", true);
         }
+    }
+
+    // ==============================
+    // Score Management
+    // ==============================
+
+    public void AddScore(int amount = 1)
+    {
+        if (!IsPlaying || isLoadingScene || amount <= 0)
+            return;
+
+        currentScore += amount;
+
+        UpdateScoreUI();
+    }
+
+    private void ResetScore()
+    {
+        currentScore = 0;
+
+        UpdateScoreUI();
+    }
+
+    private void UpdateScoreUI()
+    {
+        if (score != null)
+            score.SetText("{0}", currentScore);
     }
 
     // ==============================
@@ -223,6 +259,8 @@ public class GameManager : MonoBehaviour
 
     public void QuitGame()
     {
+        ResetScore();
+
         Application.Quit();
     }
 
