@@ -14,7 +14,7 @@ public class LevelSpawnner : MonoBehaviour
         new Vector3(80f, 9f, 2.5f);
 
     [SerializeField, Min(0f)] private float baseSpacing = 10f;
-    [SerializeField, Min(0f)] private float finishOffset = 50f;
+    [SerializeField, Min(0f)] private float finishOffset = 10f;
     [SerializeField, Min(0f)] private float emptySegmentSpacing = 10f;
 
     [Header("Bomb Settings")]

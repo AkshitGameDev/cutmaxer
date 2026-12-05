@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
@@ -36,7 +35,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private TMP_Text score;
 
     [Header("Level Settings")]
-    [SerializeField, Min(1)] private int currentLevel = 3;
+    private int currentLevel = 1;
 
     private DataManager dataManager;
 
@@ -72,6 +71,8 @@ public class GameManager : MonoBehaviour
         Application.targetFrameRate = 60;
 
         dataManager = GetComponent<DataManager>();
+
+        // Future: load saved currentLevel here.
 
         if (animator == null)
             animator = GetComponent<Animator>();
@@ -211,45 +212,55 @@ public class GameManager : MonoBehaviour
 
     public void StartGame()
     {
-        if (SceneManager.GetActiveScene().buildIndex
-            != GAMEPLAY_SCENE)
-        {
+        if (isLoadingScene)
+            return;
+
+        if (SceneManager.GetActiveScene().buildIndex != GAMEPLAY_SCENE)
             LoadScene(GAMEPLAY_SCENE);
-        }
         else if (currentState == GameState.Paused)
-        {
             ResumeGame();
-        }
     }
 
     public void PauseGame()
     {
-        if (currentState == GameState.Playing)
+        if (IsPlaying && !isLoadingScene)
             ChangeState(GameState.Paused);
     }
 
     public void ResumeGame()
     {
-        if (currentState == GameState.Paused)
+        if (currentState == GameState.Paused && !isLoadingScene)
             ChangeState(GameState.Playing);
     }
 
     public void RestartGame()
     {
+        if (isLoadingScene ||
+            (currentState != GameState.Paused &&
+             currentState != GameState.GameOver))
+            return;
+
+        LoadScene(GAMEPLAY_SCENE);
+    }
+
+    public void NextLevel()
+    {
+        if (currentState != GameState.GameWon || isLoadingScene)
+            return;
+
+        // GameWon() already advanced currentLevel.
         LoadScene(GAMEPLAY_SCENE);
     }
 
     public void MainMenu()
     {
-        if (SceneManager.GetActiveScene().buildIndex
-            != MAIN_MENU_SCENE)
-        {
+        if (isLoadingScene)
+            return;
+
+        if (SceneManager.GetActiveScene().buildIndex != MAIN_MENU_SCENE)
             LoadScene(MAIN_MENU_SCENE);
-        }
         else
-        {
             ChangeState(GameState.MainMenu);
-        }
     }
 
     public void Settings()
@@ -259,8 +270,6 @@ public class GameManager : MonoBehaviour
 
     public void QuitGame()
     {
-        ResetScore();
-
         Application.Quit();
     }
 
@@ -290,33 +299,34 @@ public class GameManager : MonoBehaviour
 
     public void GameOver()
     {
-        if (currentState == GameState.Playing)
+        if (IsPlaying && !isLoadingScene)
             ChangeState(GameState.GameOver);
     }
 
     public void GameWon()
     {
-        if (currentState == GameState.Playing)
-            ChangeState(GameState.GameWon);
-    }
-
-    public void NextLevel()
-    {
-        if (currentState != GameState.GameWon ||
-            isLoadingScene)
+        if (!IsPlaying || isLoadingScene)
             return;
 
         LevelData[] levels = dataManager.levelData;
 
-        if (levels == null || currentLevel >= levels.Length)
+        if (levels == null || levels.Length == 0)
         {
-            Debug.Log("All levels completed!");
+            Debug.LogError("No levels available!", this);
             return;
         }
 
-        currentLevel++;
+        AdvanceLevel(levels.Length);
+        ChangeState(GameState.GameWon);
+    }
 
-        RestartGame();
+    private void AdvanceLevel(int totalLevels)
+    {
+        currentLevel = currentLevel >= totalLevels
+            ? 1
+            : currentLevel + 1;
+
+        // Future: save currentLevel here.
     }
 
     // ==============================
@@ -459,4 +469,5 @@ public class GameManager : MonoBehaviour
 
         return true;
     }
+
 }
