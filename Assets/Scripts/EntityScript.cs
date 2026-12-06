@@ -13,9 +13,8 @@ public enum EntityType
 public class EntityScript : MonoBehaviour
 {
     [Header("Entity Settings")]
-    [SerializeField] private EntityType entityType = EntityType.Obstacle;
+    [SerializeField] private EntityType entityType;
     [SerializeField] private float vanishingTime = 1.5f;
-
     [Header("Slicing Settings")]
     [SerializeField] private Rigidbody cubeL;
     [SerializeField] private Rigidbody cubeR;
@@ -52,10 +51,7 @@ public class EntityScript : MonoBehaviour
                 {
                     DestroyEntity();
                 }
-                else if (entityType == EntityType.Enemy)
-                {
-                    StartGameOverSequence();
-                }
+                
                 break;
             case "Enemy":
                 break;
@@ -74,9 +70,12 @@ public class EntityScript : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Player") &&
-            entityType == EntityType.Obstacle)
-        {
+            entityType == EntityType.Obstacle){
             DestroyEntity();
+        }
+        else if (other.CompareTag("Player") &&
+            entityType == EntityType.Enemy){
+            StartGameOverSequence();  
         }
     }
 
@@ -102,7 +101,8 @@ public class EntityScript : MonoBehaviour
         // Push halves in opposite directions
         cubeL.AddForce(Vector3.left * splitForce, ForceMode.Impulse);
         cubeR.AddForce(Vector3.right * splitForce, ForceMode.Impulse);
-
+        
+        GameManager.instance.AddScore();
         // Start fading both halves
         StartCoroutine(FadeCoroutine());
     }
@@ -111,6 +111,7 @@ public class EntityScript : MonoBehaviour
     {
         // Implement game over logic here
         Debug.Log("Game Over!");
+        GameManager.instance.GameOver();
     }
 
     IEnumerator FadeCoroutine()
